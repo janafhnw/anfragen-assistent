@@ -1,0 +1,28 @@
+# Secrets und lokale Konfiguration (nie ins Repository!)
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Logs und Build-Ausgaben
+*.log
+logs/
+dist/
+build/
