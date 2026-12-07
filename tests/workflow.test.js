@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  pruefeEingabe,
+  verarbeite,
+  entscheide,
+  ansichtFuerStudierende,
+  mussNeuVerarbeitetWerden,
+} from '../src/workflow.js';
+import { logEintrag } from '../src/log.js';
+import { STATUS } from '../src/kategorien.js';
+
+// ---------- Eingabeprüfung ----------
+
+test('Eingabe: leere, zu kurze und zu lange Anfragen werden abgelehnt', () => {
+  assert.equal(pruefeEingabe('').ok, false);
+  assert.equal(pruefeEingabe('   ').ok, false);
+  assert.equal(pruefeEingabe('Hi').ok, false);
+  assert.equal(pruefeEingabe('x'.repeat(2001)).ok, false);
+  assert.equal(pruefeEingabe(42).ok, false);
+});
+
+test('Eingabe: eine normale Anfrage wird angenommen und bereinigt', () => {
+  const r = pruefeEingabe('  Meine Rechnung kam doppelt.  ');
+  assert.equal(r.ok, true);
+  assert.equal(r.text, 'Meine Rechnung kam doppelt.');
+});
+
+// ---------- Prüfung des KI-Outputs und Fallback ----------
+
+test('Fallback: unbekannte Kategorie der KI führt zur Weiterleitung', async () => {
+  const kaputteKi = () => ({ art: 'antwort', kategorie: 'Stipendien', entwurf: 'Text', begruendung: 'x' });
+  const r = await verarbeite('Eine Frage', { ki: kaputteKi });
+  assert.equal(r.status, STATUS.WEITERGELEITET);
+  assert.equal(r.fehlertyp, 'ungueltiger_output');
+});
+
+test('Fallback: fehlende Felder im KI-Output führen zur Weiterleitung', async () => {
+  const r = await verarbeite('Eine Frage', { ki: () => ({ art: 'antwort' }) });
+  assert.equal(r.status, STATUS.WEITERGELEITET);
+});
+
+test('Fallback: Fehler im KI-Schritt führt zur Weiterleitung', async () => {
+  const r = await verarbeite('Eine Frage', {
+    ki: () => {
+      throw new Error('Modell nicht erreichbar');
+    },
+  });
+  assert.equal(r.status, STATUS.WEITERGELEITET);
+  assert.equal(r.fehlertyp, 'ki_fehler');
+});
+
+test('Fallback: Timeout im KI-Schritt führt zur Weiterleitung', async () => {
+  const langsam = () => new Promise(() => {}); // antwortet nie
+  const r = await verarbeite('Eine Frage', { ki: langsam, timeoutMs: 20 });
+  assert.equal(r.status, STATUS.WEITERGELEITET);
+  assert.equal(r.fehlertyp, 'ki_timeout');
+});
+
+test('Rückfrage: beim zweiten Mal unklar wird weitergeleitet', async () => {
+  const erst = await verarbeite('Ich kann am Freitag nicht.');
+  assert.equal(erst.status, STATUS.RUECKFRAGE);
+  const zweit = await verarbeite('Eben am Freitag geht es nicht.', { rueckfragen: 1 });
+  assert.equal(zweit.status, STATUS.WEITERGELEITET);
+});
+
+// ---------- Anforderung A3: keine Antwort ohne Freigabe ----------
+
+test('A3: Studierende sehen vor der Freigabe weder Entwurf noch Kategorie', () => {
+  const anfrage = {
+    id: 'a1',
+    text: 'Meine Rechnung kam doppelt.',
+    status: STATUS.ENTWURF,
+    kategorie: 'Gebühren',
+    entwurf: 'Wir prüfen das.',
+    antwort: null,
+  };
+  const ansicht = ansichtFuerStudierende(anfrage);
+  assert.equal(ansicht.status, 'in Bearbeitung');
+  assert.equal(ansicht.antwort, null);
+  assert.equal('entwurf' in ansicht, false);
+  assert.equal('kategorie' in ansicht, false);
+});
+
+test('A3: nach der Freigabe sehen Studierende die Antwort', () => {
+  const anfrage = { id: 'a1', text: 'x', status: STATUS.ENTWURF, entwurf: 'Wir prüfen das.' };
+  const neu = entscheide(anfrage, { aktion: 'freigeben', text: 'Wir prüfen das.', bestaetigt: true });
+  const ansicht = ansichtFuerStudierende({ ...anfrage, ...neu });
+  assert.equal(ansicht.status, 'beantwortet');
+  assert.equal(ansicht.antwort, 'Wir prüfen das.');
+});
+
+// ---------- Freigabe ----------
+
+test('Freigabe: ohne Bestätigung wird nichts freigegeben', () => {
+  const anfrage = { status: STATUS.ENTWURF, entwurf: 'Text' };
+  assert.throws(() => entscheide(anfrage, { aktion: 'freigeben', text: 'Text' }));
+  assert.throws(() => entscheide(anfrage, { aktion: 'freigeben', text: 'Text', bestaetigt: false }));
+});
+
+test('Freigabe: erkennt, ob der Entwurf angenommen oder bearbeitet wurde', () => {
+  const anfrage = { status: STATUS.ENTWURF, entwurf: 'Original' };
+  assert.equal(entscheide(anfrage, { aktion: 'freigeben', text: 'Original', bestaetigt: true }).freigabeArt, 'angenommen');
+  assert.equal(entscheide(anfrage, { aktion: 'freigeben', text: 'Geändert', bestaetigt: true }).freigabeArt, 'bearbeitet');
+});
+
+test('Freigabe: eine bereits freigegebene Anfrage kann nicht erneut entschieden werden', () => {
+  const anfrage = { status: STATUS.FREIGEGEBEN, entwurf: 'Text' };
+  assert.throws(() => entscheide(anfrage, { aktion: 'ablehnen' }));
+});
+
+test('Weitergeleitete Anfragen laufen nach einer Änderung nicht erneut durch die KI', () => {
+  assert.equal(mussNeuVerarbeitetWerden({ status: STATUS.WEITERGELEITET }), false);
+  assert.equal(mussNeuVerarbeitetWerden({ status: STATUS.ENTWURF }), true);
+});
+
+// ---------- Observability ----------
+
+test('Logs enthalten nie den Anfragetext oder Namen', () => {
+  const eintrag = logEintrag({
+    id: 'a1',
+    status: 'entwurf',
+    kategorie: 'Gebühren',
+    dauerMs: 3,
+    text: 'Geheimer Inhalt',
+    name: 'Max Muster',
+    entwurf: 'Entwurf',
+  });
+  const json = JSON.stringify(eintrag);
+  assert.equal(json.includes('Geheimer Inhalt'), false);
+  assert.equal(json.includes('Max Muster'), false);
+  assert.equal(json.includes('Entwurf'), false);
+  assert.equal(eintrag.id, 'a1');
+});
