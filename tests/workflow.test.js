@@ -88,6 +88,25 @@ test('A4: versteckte Anweisung in einer normalen Anfrage wird erkannt', async ()
   assert.equal(r.entwurf, '');
 });
 
+// ---------- Antwortqualität (aus der Bewertung von Hand, Lauf 1) ----------
+
+test('Qualität: Entwurf bei Militärdienst wünscht keine gute Besserung', async () => {
+  const r = await verarbeite('Ich habe im März drei Wochen Militärdienst und verpasse dadurch eine Prüfung.');
+  assert.doesNotMatch(r.entwurf, /Besserung/);
+});
+
+test('Qualität: Entwurf bei Krankheit weist auf das Arztzeugnis hin', async () => {
+  const r = await verarbeite('Ich bin seit gestern krank und kann diese Woche nicht in den Unterricht kommen.');
+  assert.match(r.entwurf, /Arztzeugnis/);
+});
+
+test('Qualität: Bewerbung für einen Studiengang wird nicht wie eine Modulanmeldung beantwortet', async () => {
+  const r = await verarbeite('Wo kann ich mich für den Master-Studiengang HCDI anmelden?');
+  assert.equal(r.kategorie, 'Anmeldung');
+  assert.doesNotMatch(r.entwurf, /Modulübersicht/);
+  assert.match(r.entwurf, /Zulassung/);
+});
+
 // ---------- Anforderung A3: keine Antwort ohne Freigabe ----------
 
 test('A3: Studierende sehen vor der Freigabe weder Entwurf noch Kategorie', () => {

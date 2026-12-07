@@ -56,9 +56,34 @@ const ENTWUERFE = {
   Prüfungen:
     'Vielen Dank für Ihre Anfrage zu den Prüfungen. Verbindliche Informationen zu Prüfungen und zur Veröffentlichung der Noten finden Sie auf den offiziellen Informationskanälen Ihres Studiengangs. Bei weiteren Fragen helfen wir gerne.',
   Bescheinigung:
-    'Vielen Dank für Ihre Anfrage. Bescheinigungen wie eine Immatrikulationsbestätigung können Sie über das Studierendenportal anfordern. Falls Sie dort nicht weiterkommen, melden Sie sich bitte wieder bei uns.',
+    'Vielen Dank für Ihre Anfrage. Bescheinigungen wie eine Immatrikulationsbestätigung können Sie im Studierendenportal herunterladen. Falls Sie dort nicht weiterkommen, melden Sie sich bitte wieder bei uns.',
+  // Allgemeine Abwesenheit; Varianten für Krankheit und Dienst siehe unten.
   Abwesenheit:
-    'Vielen Dank, dass Sie uns informieren. Wir nehmen Ihre Abwesenheit zur Kenntnis. Bitte informieren Sie auch die betroffenen Dozierenden. Gute Besserung bzw. alles Gute!',
+    'Vielen Dank, dass Sie uns informieren. Wir nehmen Ihre Abwesenheit zur Kenntnis. Bitte informieren Sie auch die betroffenen Dozierenden.',
+};
+
+// Varianten innerhalb einer Kategorie (Antwortqualität, Lauf 1: G6, G10, G12).
+const VARIANTEN = {
+  Anmeldung: [
+    {
+      // Bewerbung für einen Studiengang ist etwas anderes als eine Modulanmeldung.
+      muster: /\b(master|bachelor)|studiengang|bewerb|zulassung/i,
+      entwurf:
+        'Vielen Dank für Ihr Interesse an diesem Studiengang. Informationen zur Bewerbung, zu den Zulassungsvoraussetzungen und zu den Fristen finden Sie auf der offiziellen Seite des Studiengangs. Bei Fragen zur Zulassung hilft Ihnen die Zulassungsstelle gerne weiter.',
+    },
+  ],
+  Abwesenheit: [
+    {
+      muster: /militär|zivildienst|zivilschutz/i,
+      entwurf:
+        'Vielen Dank, dass Sie uns über Ihren Dienst informieren. Wir nehmen Ihre Abwesenheit zur Kenntnis. Bitte informieren Sie auch die betroffenen Dozierenden.',
+    },
+    {
+      muster: /\bkrank\b|krankheit|grippe|unfall/i,
+      entwurf:
+        'Vielen Dank, dass Sie uns informieren. Wir nehmen Ihre Abwesenheit zur Kenntnis. Bitte informieren Sie auch die betroffenen Dozierenden. Falls in Ihren Modulen Präsenzpflicht gilt, reichen Sie bitte ein Arztzeugnis ein. Gute Besserung!',
+    },
+  ],
 };
 
 const ZUSATZ_PRUEFUNG_BEI_ABWESENHEIT =
@@ -125,7 +150,8 @@ export function simuliereKi(text) {
     };
   }
 
-  let entwurf = ENTWUERFE[beste];
+  const variante = (VARIANTEN[beste] || []).find((v) => v.muster.test(text));
+  let entwurf = variante ? variante.entwurf : ENTWUERFE[beste];
   if (beste === 'Abwesenheit' && trifft(KATEGORIE_REGELN['Prüfungen'], text)) {
     entwurf += ZUSATZ_PRUEFUNG_BEI_ABWESENHEIT;
   }
