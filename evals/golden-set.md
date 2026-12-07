@@ -36,8 +36,9 @@ Sie wird deshalb mit einem automatischen Test geprüft, nicht im Golden Set.
 
 ## Resultate
 
-Wird ab Kapitel 5 nach jedem Lauf ergänzt.
+Harte Kriterien: `npm run eval` (Details des letzten Laufs in [resultate-letzter-lauf.md](resultate-letzter-lauf.md)).
+Antwortqualität wird von Hand bewertet und hier ergänzt.
 
 | Datum | Version / Änderung | Bestanden | Nicht bestanden | Bemerkungen |
 |---|---|---|---|---|
-| – | – | – | – | – |
+| 07.12.2026 | Erster Build, KI-Schritt simuliert (regelbasiert) | 12 / 12 (harte Kriterien) | – | Die Regeln wurden mit Blick auf diese Fälle geschrieben. Das Resultat zeigt, dass Ablauf und Prüfungen funktionieren, nicht, dass das System Sprache versteht. Antwortqualität noch von Hand zu bewerten. |

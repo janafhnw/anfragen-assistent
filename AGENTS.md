@@ -6,9 +6,14 @@ Das System verwendet nur fiktive Daten.
 Anforderungen: docs/build-brief.md · Architektur: docs/architecture.md · Risiken: docs/risks.md
 
 ## Befehle
-- Starten: [BEFEHL]
-- Testen: [BEFEHL]
-- Evals ausführen: [BEFEHL]
+- Starten: `npm start` (http://localhost:3000)
+- Testen: `npm test`
+- Evals ausführen: `npm run eval`
+
+## Stack
+Node.js ohne zusätzliche Pakete. Keine Abhängigkeiten hinzufügen ohne Rückfrage.
+Der KI-Schritt ist simuliert (`src/ki-simulation.js`); alle Regeln, die nicht der KI
+überlassen werden, liegen in `src/workflow.js`.
 
 ## Arbeitsweise
 - Lies zuerst README und relevante Dateien.

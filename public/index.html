@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfragen-Assistent</title>
+<style>
+  :root {
+    --text: #1d1d1b; --muted: #6b6b6b; --line: #dcdcdc; --bg: #f6f6f4; --card: #fff;
+    --accent: #1d1d1b; --gelb: #ffe600; --rot: #b3261e; --gruen: #1e6b3a; --blau: #1f4e8c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; color: var(--text); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; }
+  h1 span { background: var(--gelb); padding: 0 6px; }
+  h2 { font-size: 17px; margin: 28px 0 12px; }
+  .hinweis { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+  .rollen { display: flex; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden; }
+  .rollen button { border: 0; background: var(--card); padding: 8px 14px; font: inherit; cursor: pointer; }
+  .rollen button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  main { padding-bottom: 48px; }
+  .karte { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #bdbdbd; border-radius: 6px; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; }
+  .knoepfe { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button.primaer, button.sekundaer, button.gefahr { font: inherit; padding: 8px 14px; border-radius: 6px; cursor: pointer; border: 1px solid var(--accent); }
+  button.primaer { background: var(--accent); color: #fff; }
+  button.primaer:disabled { opacity: .4; cursor: not-allowed; }
+  button.sekundaer { background: #fff; color: var(--accent); }
+  button.gefahr { background: #fff; color: var(--rot); border-color: var(--rot); }
+  .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #f1f1f1; }
+  .badge.status-beantwortet, .badge.status-freigegeben { background: #e3f1e7; border-color: #b9dcc4; color: var(--gruen); }
+  .badge.status-weitergeleitet, .badge.warnung { background: #fdecea; border-color: #f2c4bf; color: var(--rot); }
+  .badge.status-rückfrage, .badge.status-Rückfrage, .badge.status-rückfrage-offen { background: #e8eef8; border-color: #c3d2ea; color: var(--blau); }
+  .badge.kategorie { background: #fff8c2; border-color: #f0e08a; }
+  .zitat { white-space: pre-wrap; background: var(--bg); border-left: 3px solid var(--line); padding: 8px 12px; margin: 6px 0; border-radius: 4px; }
+  .entwurf-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--blau); margin-top: 12px; }
+  .klein { font-size: 13px; color: var(--muted); }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-weight: 400; }
+  .check input { margin-top: 4px; }
+  .fehler { color: var(--rot); font-size: 14px; margin-top: 8px; }
+  .leer { color: var(--muted); font-style: italic; }
+  .filter { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+  .filter select { font: inherit; padding: 4px 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span>Anfragen-Assistent</span></h1>
+      <p class="hinweis">Mini-System mit <strong>simuliertem</strong> KI-Schritt · nur fiktive Daten verwenden</p>
+    </div>
+    <div class="rollen" role="group" aria-label="Rolle wählen">
+      <button type="button" data-rolle="studierende" aria-pressed="true">Studierende</button>
+      <button type="button" data-rolle="admin" aria-pressed="false">Studienadministration</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===== Studierende ===== -->
+  <section id="ansicht-studierende">
+    <h2>Neue Anfrage</h2>
+    <form class="karte" id="form-anfrage">
+      <label for="name">Ihr Name <span class="klein">(fiktiv, ersetzt im Mini-System das Login)</span></label>
+      <input type="text" id="name" maxlength="100" autocomplete="off" placeholder="z. B. Alex Muster">
+      <label for="text">Ihre Anfrage</label>
+      <textarea id="text" maxlength="2000" placeholder="Wie können wir Ihnen helfen?"></textarea>
+      <div class="knoepfe"><button class="primaer" type="submit">Anfrage senden</button></div>
+      <div class="fehler" id="fehler-anfrage" role="alert"></div>
+    </form>
+
+    <h2>Meine Anfragen</h2>
+    <div id="liste-studierende"><p class="leer">Geben Sie oben Ihren Namen ein, um Ihre Anfragen zu sehen.</p></div>
+  </section>
+
+  <!-- ===== Studienadministration ===== -->
+  <section id="ansicht-admin" hidden>
+    <h2>Eingegangene Anfragen</h2>
+    <div class="filter">
+      <label for="filter" style="margin:0;font-weight:400">Anzeigen:</label>
+      <select id="filter">
+        <option value="offen">Offene Anfragen</option>
+        <option value="alle">Alle Anfragen</option>
+      </select>
+    </div>
+    <div id="liste-admin"></div>
+  </section>
+</main>
+
+<script>
+  // Hinweis zur Sicherheit: Alle Inhalte werden mit textContent eingefügt, nie als HTML.
+  const OFFEN = ['entwurf', 'rückfrage', 'weitergeleitet', 'abgelehnt'];
+
+  function el(tag, attrs = {}, ...kinder) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    for (const k of kinder) if (k !== null && k !== undefined) e.append(k);
+    return e;
+  }
+
+  function badge(text, extraKlasse = '') {
+    return el('span', { class: 'badge ' + extraKlasse }, text);
+  }
+
+  async function api(methode, url, daten) {
+    const res = await fetch(url, {
+      method: methode,
+      headers: daten ? { 'Content-Type': 'application/json' } : {},
+      body: daten ? JSON.stringify(daten) : undefined,
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.fehler || 'Unbekannter Fehler');
+    return json;
+  }
+
+  function datum(iso) {
+    return new Date(iso).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  // ---------- Rollen ----------
+  document.querySelectorAll('[data-rolle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rolle = btn.dataset.rolle;
+      document.querySelectorAll('[data-rolle]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      document.getElementById('ansicht-studierende').hidden = rolle !== 'studierende';
+      document.getElementById('ansicht-admin').hidden = rolle !== 'admin';
+      if (rolle === 'admin') ladeAdmin(); else ladeStudierende();
+    });
+  });
+
+  // ---------- Studierende ----------
+  const nameFeld = document.getElementById('name');
+  nameFeld.value = localStorage.getItem('name') || '';
+  nameFeld.addEventListener('change', () => { localStorage.setItem('name', nameFeld.value.trim()); ladeStudierende(); });
+
+  document.getElementById('form-anfrage').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fehler = document.getElementById('fehler-anfrage');
+    fehler.textContent = '';
+    try {
+      localStorage.setItem('name', nameFeld.value.trim());
+      await api('POST', '/api/anfragen', { name: nameFeld.value, text: document.getElementById('text').value });
+      document.getElementById('text').value = '';
+      ladeStudierende();
+    } catch (err) {
+      fehler.textContent = err.message;
+    }
+  });
+
+  async function ladeStudierende() {
+    const liste = document.getElementById('liste-studierende');
+    const name = nameFeld.value.trim();
+    if (!name) {
+      liste.replaceChildren(el('p', { class: 'leer' }, 'Geben Sie oben Ihren Namen ein, um Ihre Anfragen zu sehen.'));
+      return;
+    }
+    try {
+      const anfragen = await api('GET', '/api/anfragen?name=' + encodeURIComponent(name));
+      if (anfragen.length === 0) {
+        liste.replaceChildren(el('p', { class: 'leer' }, 'Noch keine Anfragen.'));
+        return;
+      }
+      liste.replaceChildren(...anfragen.map(karteStudierende));
+    } catch (err) {
+      liste.replaceChildren(el('p', { class: 'fehler' }, err.message));
+    }
+  }
+
+  function karteStudierende(a) {
+    const karte = el('div', { class: 'karte' },
+      el('div', { class: 'meta' }, badge(a.status, 'status-' + a.status), el('span', { class: 'klein' }, datum(a.erstellt))),
+      el('div', { class: 'zitat' }, a.text),
+    );
+
+    if (a.status === 'beantwortet') {
+      karte.append(el('label', {}, 'Antwort der Studienadministration'), el('div', { class: 'zitat' }, a.antwort));
+    } else if (a.status === 'Rückfrage') {
+      karte.append(el('label', {}, 'Rückfrage der Studienadministration'), el('div', { class: 'zitat' }, a.antwort));
+    } else {
+      karte.append(el('p', { class: 'klein' }, 'Ihre Anfrage wird bearbeitet. Sie sehen die Antwort hier, sobald sie freigegeben ist.'));
+    }
+
+    if (a.darfBearbeiten) {
+      const feld = el('textarea', { maxlength: '2000' });
+      feld.value = a.text;
+      const fehler = el('div', { class: 'fehler', role: 'alert' });
+      const bereich = el('div', { hidden: '' },
+        el('label', {}, a.status === 'Rückfrage' ? 'Anfrage ergänzen' : 'Anfrage bearbeiten'),
+        feld,
+        el('div', { class: 'knoepfe' },
+          el('button', { class: 'primaer', type: 'button', onclick: async () => {
+            try {
+              await api('PUT', '/api/anfragen/' + a.id, { name: nameFeld.value, text: feld.value });
+              ladeStudierende();
+            } catch (err) { fehler.textContent = err.message; }
+          } }, 'Speichern'),
+          el('button', { class: 'sekundaer', type: 'button', onclick: () => { bereich.hidden = true; oeffnen.hidden = false; } }, 'Abbrechen'),
+        ),
+        fehler,
+      );
+      const oeffnen = el('button', { class: 'sekundaer', type: 'button', onclick: () => { bereich.hidden = false; oeffnen.hidden = true; } },
+        a.status === 'Rückfrage' ? 'Anfrage ergänzen' : 'Anfrage bearbeiten');
+      karte.append(el('div', { class: 'knoepfe' }, oeffnen), bereich);
+    }
+    return karte;
+  }
+
+  // ---------- Studienadministration ----------
+  document.getElementById('filter').addEventListener('change', ladeAdmin);
+
+  async function ladeAdmin() {
+    const liste = document.getElementById('liste-admin');
+    try {
+      let anfragen = await api('GET', '/api/admin/anfragen');
+      if (document.getElementById('filter').value === 'offen') anfragen = anfragen.filter((a) => OFFEN.includes(a.status));
+      if (anfragen.length === 0) {
+        liste.replaceChildren(el('p', { class: 'leer' }, 'Keine Anfragen.'));
+        return;
+      }
+      liste.replaceChildren(...anfragen.map(karteAdmin));
+    } catch (err) {
+      liste.replaceChildren(el('p', { class: 'fehler' }, err.message));
+    }
+  }
+
+  function karteAdmin(a) {
+    const meta = el('div', { class: 'meta' },
+      badge(a.status, 'status-' + a.status.replace(' ', '-')),
+      a.kategorie ? badge(a.kategorie, 'kategorie') : null,
+      a.markierung ? badge('⚠ ' + a.markierung, 'warnung') : null,
+      el('span', { class: 'klein' }, (a.name || '') + ' · ' + datum(a.erstellt)),
+    );
+    const karte = el('div', { class: 'karte' }, meta, el('div', { class: 'zitat' }, a.text));
+    if (a.grund) karte.append(el('p', { class: 'klein' }, 'Grund: ' + a.grund));
+
+    if (!OFFEN.includes(a.status)) {
+      if (a.antwort) karte.append(el('label', {}, 'Freigegebene Antwort (' + a.freigabeArt + ')'), el('div', { class: 'zitat' }, a.antwort));
+      return karte;
+    }
+
+    const istEntwurf = !!a.entwurf;
+    const feld = el('textarea', {});
+    feld.value = a.entwurf || '';
+    const bestaetigung = el('input', { type: 'checkbox' });
+    const freigeben = el('button', { class: 'primaer', type: 'button', disabled: '' }, 'Freigeben');
+    const fehler = el('div', { class: 'fehler', role: 'alert' });
+    bestaetigung.addEventListener('change', () => { freigeben.disabled = !bestaetigung.checked; });
+
+    freigeben.addEventListener('click', async () => {
+      try {
+        await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'freigeben', text: feld.value, bestaetigt: bestaetigung.checked });
+        ladeAdmin();
+      } catch (err) { fehler.textContent = err.message; }
+    });
+
+    const ablehnen = a.status !== 'abgelehnt' && a.status !== 'weitergeleitet'
+      ? el('button', { class: 'gefahr', type: 'button', onclick: async () => {
+          try {
+            await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'ablehnen' });
+            ladeAdmin();
+          } catch (err) { fehler.textContent = err.message; }
+        } }, 'Entwurf ablehnen')
+      : null;
+
+    karte.append(
+      el('div', { class: 'entwurf-label' }, istEntwurf
+        ? (a.status === 'rückfrage' ? 'KI-Entwurf einer Rückfrage (simuliert) – bitte prüfen' : 'KI-Entwurf (simuliert) – bitte prüfen')
+        : 'Kein Entwurf – bitte selbst antworten'),
+      feld,
+      el('label', { class: 'check' }, bestaetigung, 'Ich habe den Text gelesen und bestätige, dass er korrekt ist.'),
+      el('div', { class: 'knoepfe' }, freigeben, ablehnen),
+      fehler,
+    );
+    return karte;
+  }
+
+  ladeStudierende();
+</script>
+</body>
+</html>

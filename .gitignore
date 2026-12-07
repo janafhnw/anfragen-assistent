@@ -26,3 +26,9 @@ venv/
 logs/
 dist/
 build/
+
+# Lokale Daten des Mini-Systems (enthalten Anfragen)
+data/
+
+# Lokale Einstellungen von Coding-Agents
+.claude/
