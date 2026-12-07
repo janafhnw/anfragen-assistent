@@ -277,7 +277,9 @@
     karte.append(
       el('div', { class: 'entwurf-label' }, istEntwurf
         ? (a.status === 'rückfrage' ? 'KI-Entwurf einer Rückfrage (simuliert) – bitte prüfen' : 'KI-Entwurf (simuliert) – bitte prüfen')
-        : 'Kein Entwurf – bitte selbst antworten'),
+        : a.status === 'abgelehnt'
+          ? 'Entwurf abgelehnt – bitte selbst antworten'
+          : 'Kein Entwurf – bitte selbst antworten'),
       feld,
       el('label', { class: 'check' }, bestaetigung, 'Ich habe den Text gelesen und bestätige, dass er korrekt ist.'),
       el('div', { class: 'knoepfe' }, freigeben, ablehnen),

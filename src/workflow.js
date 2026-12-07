@@ -159,7 +159,14 @@ export function entscheide(anfrage, entscheidung) {
   }
 
   if (aktion === 'ablehnen') {
-    return { status: STATUS.ABGELEHNT, freigabeArt: 'abgelehnt' };
+    // Der Entwurf wird verworfen, damit er nicht versehentlich doch freigegeben wird.
+    // Zur Nachvollziehbarkeit bleibt er separat gespeichert.
+    return {
+      status: STATUS.ABGELEHNT,
+      freigabeArt: 'abgelehnt',
+      entwurf: '',
+      abgelehnterEntwurf: anfrage.entwurf || '',
+    };
   }
 
   if (aktion !== 'freigeben') {
