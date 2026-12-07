@@ -26,3 +26,6 @@ venv/
 logs/
 dist/
 build/
+
+# Lokale Daten des Mini-Systems (enthalten Anfragen)
+data/
