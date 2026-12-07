@@ -42,3 +42,14 @@ durchgesetzt werden. Für einen echten Einsatz ist ein Login zwingend.
 | **Zugriff auf fremde Anfragen** | Studierende sehen nur eigene Anfragen; im Mini-System nicht technisch durchgesetzt (siehe Grenze oben) |
 | **Sensible Inhalte in Logs** | Logs enthalten nur ID, Kategorie, Status, Dauer und Fehlertyp, nie den Anfragetext |
 | **Offengelegter API-Key** | Im Mini-System gibt es keinen Key. Für später: `.gitignore` und Environment Variables, nie im Code |
+| **Abgelehnter Entwurf wird doch freigegeben** | Beim Ablehnen wird der Entwurf verworfen; die Antwort muss selbst geschrieben werden (gefunden beim Test in einem neuen Ordner) |
+
+## Skalierung: Was bricht zuerst? (Reflexion bei 100 Nutzer:innen)
+
+| Risiko | Was passiert | Gegenmassnahme |
+|---|---|---|
+| **Kein Login** | Gleiche Namen führen dazu, dass Studierende fremde Anfragen sehen und bearbeiten. Das ist unübersichtlich und ein Datenschutzproblem. | Login über das Hochschulkonto (SSO); Anfragen an die Person binden statt an einen Namen |
+| **Manuelle Freigabe als Engpass** | Jede Antwort braucht eine Person. Bei vielen Anfragen entstehen Wartezeiten, und das Risiko steigt, dass Entwürfe nur noch durchgeklickt werden. | Anfragen nach Dringlichkeit sortieren (sensible zuerst); Textbausteine verbessern, damit weniger bearbeitet werden muss; die Freigabe selbst bleibt |
+| **Datenhaltung** | Die JSON-Datei ist nicht für viele gleichzeitige Zugriffe gemacht; gleichzeitige Änderungen können verloren gehen. | Richtige Datenbank |
+| **Qualität** | Die Regel-Simulation scheitert, sobald anders formuliert wird als erwartet. | Echtes Modell; Golden Set mit echten, anonymisierten Beispielen erweitern |
+| **Kosten und Rate Limits** (erst mit echter API) | Jeder Modellaufruf kostet und ist begrenzt. | Kleinstes Modell, das das Golden Set besteht; nur nötigen Kontext mitsenden; Timeout und Fallback sind bereits umgesetzt |

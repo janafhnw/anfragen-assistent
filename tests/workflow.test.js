@@ -105,6 +105,17 @@ test('Freigabe: erkennt, ob der Entwurf angenommen oder bearbeitet wurde', () =>
   assert.equal(entscheide(anfrage, { aktion: 'freigeben', text: 'Geändert', bestaetigt: true }).freigabeArt, 'bearbeitet');
 });
 
+test('Ablehnen: der Entwurf wird verworfen und kann nicht unverändert angenommen werden', () => {
+  const anfrage = { status: STATUS.ENTWURF, entwurf: 'Alter Entwurf' };
+  const abgelehnt = { ...anfrage, ...entscheide(anfrage, { aktion: 'ablehnen' }) };
+  assert.equal(abgelehnt.status, STATUS.ABGELEHNT);
+  assert.equal(abgelehnt.entwurf, '');
+  assert.equal(abgelehnt.abgelehnterEntwurf, 'Alter Entwurf');
+  // Eine danach selbst geschriebene Antwort gilt als «bearbeitet», nicht als «angenommen».
+  const danach = entscheide(abgelehnt, { aktion: 'freigeben', text: 'Eigene Antwort', bestaetigt: true });
+  assert.equal(danach.freigabeArt, 'bearbeitet');
+});
+
 test('Freigabe: eine bereits freigegebene Anfrage kann nicht erneut entschieden werden', () => {
   const anfrage = { status: STATUS.FREIGEGEBEN, entwurf: 'Text' };
   assert.throws(() => entscheide(anfrage, { aktion: 'ablehnen' }));
