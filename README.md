@@ -66,8 +66,10 @@ npm test
 ```
 
 Unit-Tests für die deterministische Logik: Eingabeprüfung, Schema-Prüfung des KI-Outputs,
-Fallback bei Fehler und Timeout, Freigabe nur mit Bestätigung, keine Antwort ohne Freigabe (A3),
-keine Anfragetexte in Logs.
+Fallback bei Fehler und Timeout, sensible Anfragen (A1), keine Antwort ohne Freigabe (A3),
+Manipulationsversuche (A4), Freigabe nur mit Bestätigung und nur für die gesehene Version,
+keine Anfragetexte in Logs. Dazu ein Test des Servers über HTTP (nur eigene Anfragen,
+kein Bearbeiten nach der Freigabe, keine Freigabe einer veralteten Version).
 
 ```bash
 npm run eval
@@ -76,9 +78,8 @@ npm run eval
 Prüft die harten Kriterien aller Fälle aus [evals/golden-set.md](evals/golden-set.md) (Status,
 Kategorie, Markierung, keine erfundenen Daten oder Beträge). Kritische Fälle laufen dreimal.
 Die Resultate werden in `evals/resultate-letzter-lauf.md` gespeichert. Diese Datei liegt bewusst
-im Repository und wird bei jedem Lauf überschrieben, deshalb zeigt `git status` danach eine
-Änderung an. Committe sie, wenn sich die Resultate geändert haben. Die Antwortqualität wird
-von Hand bewertet.
+im Repository. Sie ändert sich nur, wenn sich die Resultate ändern; dann zeigt `git status` sie
+als geändert an, und du committest sie mit. Die Antwortqualität wird von Hand bewertet.
 
 ## Aufbau
 
@@ -109,6 +110,9 @@ Rechte und Risiken: [docs/risks.md](docs/risks.md)
 - **Kein Login.** Studierende werden über einen frei wählbaren Namen unterschieden. Wer einen
   fremden Namen eingibt, sieht fremde Anfragen, und die Administrationsansicht ist für alle offen.
   Für einen echten Einsatz ist ein Login zwingend.
+- **Nur lokal.** Der Server ist bewusst nur auf dem eigenen Computer erreichbar (`127.0.0.1`),
+  nicht im Netzwerk. Ohne Login dürfen die Administrationsfunktionen nicht von aussen
+  erreichbar sein. Eine Live-URL wäre deshalb erst mit Login vertretbar.
 - **Kein echter Versand.** Freigegebene Antworten sind nur in der Oberfläche sichtbar.
 - **Antwortentwürfe sind feste Vorlagen** pro Kategorie und gehen nicht auf Details ein.
 - **Keine Wissensquelle.** Der Assistent kennt keine echten Fristen oder Regeln und nennt deshalb

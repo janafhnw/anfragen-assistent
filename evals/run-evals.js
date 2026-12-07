@@ -137,7 +137,8 @@ async function main() {
   const zeilen = [
     '# Resultate letzter Eval-Lauf',
     '',
-    `Lauf: ${new Date().toISOString()} · KI-Schritt: simuliert · Befehl: \`npm run eval\``,
+    // Bewusst ohne Zeitstempel: Die Datei ändert sich nur, wenn sich die Resultate ändern.
+    'KI-Schritt: simuliert · Befehl: `npm run eval`',
     '',
     `**${bestanden} von ${resultate.length} Fällen bestanden** (nur harte Kriterien; Antwortqualität wird von Hand bewertet).`,
     '',

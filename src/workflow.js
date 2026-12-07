@@ -149,13 +149,23 @@ const FREIGEBBAR = [STATUS.ENTWURF, STATUS.RUECKFRAGE, STATUS.WEITERGELEITET, ST
  * Wendet eine Entscheidung der Studienadministration an.
  * Gibt die geänderten Felder zurück oder wirft einen Fehler.
  * @param {object} anfrage
- * @param {{aktion: 'freigeben'|'ablehnen', text?: string, bestaetigt?: boolean}} entscheidung
+ * @param {{aktion: 'freigeben'|'ablehnen', text?: string, bestaetigt?: boolean, version?: string}} entscheidung
+ *   version: Versionsnummer der Anfrage, wie die mitarbeitende Person sie gesehen hat
  */
 export function entscheide(anfrage, entscheidung) {
-  const { aktion, text, bestaetigt } = entscheidung || {};
+  const { aktion, text, bestaetigt, version } = entscheidung || {};
 
   if (!FREIGEBBAR.includes(anfrage.status)) {
     throw new Error(`Eine Anfrage mit Status «${anfrage.status}» kann nicht mehr entschieden werden.`);
+  }
+
+  // Die Entscheidung gilt nur für die Version, die die mitarbeitende Person gesehen hat.
+  // Wurde die Anfrage inzwischen geändert (z. B. von der studierenden Person), wird abgelehnt.
+  if (anfrage.version !== undefined && version !== anfrage.version) {
+    throw Object.assign(
+      new Error('Die Anfrage wurde inzwischen geändert. Bitte prüfen Sie die aktuelle Version.'),
+      { status: 409 },
+    );
   }
 
   if (aktion === 'ablehnen') {

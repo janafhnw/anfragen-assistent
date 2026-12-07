@@ -42,6 +42,8 @@ durchgesetzt werden. Für einen echten Einsatz ist ein Login zwingend.
 | **Zugriff auf fremde Anfragen** | Studierende sehen nur eigene Anfragen; im Mini-System nicht technisch durchgesetzt (siehe Grenze oben) |
 | **Sensible Inhalte in Logs** | Logs enthalten nur ID, Kategorie, Status, Dauer und Fehlertyp, nie den Anfragetext |
 | **Offengelegter API-Key** | Im Mini-System gibt es keinen Key. Für später: `.gitignore` und Environment Variables, nie im Code |
+| **Zugriff auf die Administration aus dem Netzwerk** | Server nur auf `127.0.0.1` erreichbar (gefunden beim Review durch eine zweite Agent-Sitzung) |
+| **Freigabe einer veralteten Version** (Anfrage wurde während der Prüfung geändert) | Freigabe gilt nur für die gesehene Versionsnummer, sonst Fehlermeldung und neu laden (gefunden beim Review) |
 | **Abgelehnter Entwurf wird doch freigegeben** | Beim Ablehnen wird der Entwurf verworfen; die Antwort muss selbst geschrieben werden (gefunden beim Test in einem neuen Ordner) |
 
 ## Skalierung: Was bricht zuerst? (Reflexion bei 100 Nutzer:innen)
