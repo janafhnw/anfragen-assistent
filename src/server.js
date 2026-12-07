@@ -21,6 +21,7 @@ import { STATUS } from './kategorien.js';
 import { log } from './log.js';
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = '127.0.0.1';
 const MAX_BODY = 10 * 1024;
 const HTML = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'index.html');
 
@@ -164,7 +165,7 @@ async function route(req, res) {
     try {
       aenderungen = entscheide(anfrage, entscheidung);
     } catch (err) {
-      return sende(res, 400, { fehler: err.message });
+      return sende(res, err.status || 400, { fehler: err.message });
     }
     const gespeichert = store.aktualisiere(anfrage.id, aenderungen);
     log({ ereignis: 'entschieden', id: anfrage.id, kategorie: anfrage.kategorie, status: gespeichert.status });
@@ -174,16 +175,23 @@ async function route(req, res) {
   return sende(res, 404, { fehler: 'Nicht gefunden.' });
 }
 
-const server = http.createServer(async (req, res) => {
-  try {
-    await route(req, res);
-  } catch (err) {
-    log({ ereignis: 'fehler', fehlertyp: 'server_fehler' });
-    if (!res.headersSent) sende(res, err.status || 500, { fehler: err.status ? err.message : 'Interner Fehler.' });
-  }
-});
+export function erstelleServer() {
+  return http.createServer(async (req, res) => {
+    try {
+      await route(req, res);
+    } catch (err) {
+      log({ ereignis: 'fehler', fehlertyp: 'server_fehler' });
+      if (!res.headersSent) sende(res, err.status || 500, { fehler: err.status ? err.message : 'Interner Fehler.' });
+    }
+  });
+}
 
-server.listen(PORT, () => {
-  console.log(`Anfragen-Assistent läuft auf http://localhost:${PORT}`);
-  console.log('Hinweis: Der KI-Schritt ist simuliert (regelbasiert). Nur fiktive Daten verwenden.');
-});
+// Nur starten, wenn die Datei direkt ausgeführt wird (nicht in Tests).
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  // Nur auf diesem Computer erreichbar (127.0.0.1), nicht im ganzen Netzwerk:
+  // Es gibt kein Login, die Administrationsfunktionen dürfen nicht von aussen erreichbar sein.
+  erstelleServer().listen(PORT, HOST, () => {
+    console.log(`Anfragen-Assistent läuft auf http://localhost:${PORT}`);
+    console.log('Hinweis: Der KI-Schritt ist simuliert (regelbasiert). Nur fiktive Daten verwenden.');
+  });
+}

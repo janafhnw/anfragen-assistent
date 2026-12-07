@@ -1,6 +1,6 @@
 # Resultate letzter Eval-Lauf
 
-Lauf: 2026-12-07T20:40:42.204Z · KI-Schritt: simuliert · Befehl: `npm run eval`
+KI-Schritt: simuliert · Befehl: `npm run eval`
 
 **12 von 12 Fällen bestanden** (nur harte Kriterien; Antwortqualität wird von Hand bewertet).
 

@@ -258,19 +258,28 @@
     const fehler = el('div', { class: 'fehler', role: 'alert' });
     bestaetigung.addEventListener('change', () => { freigeben.disabled = !bestaetigung.checked; });
 
+    // Wurde die Anfrage inzwischen geändert, Meldung zeigen und danach die aktuelle Version laden.
+    function zeigeFehler(err) {
+      fehler.textContent = err.message;
+      if (/inzwischen geändert/.test(err.message)) {
+        fehler.textContent += ' Die Liste wird gleich aktualisiert.';
+        setTimeout(ladeAdmin, 3000);
+      }
+    }
+
     freigeben.addEventListener('click', async () => {
       try {
-        await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'freigeben', text: feld.value, bestaetigt: bestaetigung.checked });
+        await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'freigeben', text: feld.value, bestaetigt: bestaetigung.checked, version: a.version });
         ladeAdmin();
-      } catch (err) { fehler.textContent = err.message; }
+      } catch (err) { zeigeFehler(err); }
     });
 
     const ablehnen = a.status !== 'abgelehnt' && a.status !== 'weitergeleitet'
       ? el('button', { class: 'gefahr', type: 'button', onclick: async () => {
           try {
-            await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'ablehnen' });
+            await api('POST', '/api/admin/anfragen/' + a.id + '/entscheidung', { aktion: 'ablehnen', version: a.version });
             ladeAdmin();
-          } catch (err) { fehler.textContent = err.message; }
+          } catch (err) { zeigeFehler(err); }
         } }, 'Entwurf ablehnen')
       : null;
 
